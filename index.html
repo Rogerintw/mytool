@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <base target="_top">
+    <style>
+      body { font-family: 'Arial Black', '微軟正黑體', sans-serif; text-align: center; padding: 20px 5px; background-color: #1a1a1a; touch-action: manipulation; overflow-x: hidden; margin: 0; }
+      
+      /* 專屬開機載入擋板特效 */
+      #loadingScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #1a1a1a; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease-out; }
+      .loading-text { color: #f1c40f; font-size: 24px; letter-spacing: 3px; font-weight: 900; animation: blink 1s infinite; text-shadow: 0 0 10px rgba(241, 196, 15, 0.8); }
+      .loading-bar-container { width: 60%; height: 10px; border: 2px solid #555; border-radius: 5px; margin-top: 20px; overflow: hidden; background: #222; }
+      .loading-bar { height: 100%; width: 0%; background: #e74c3c; animation: loadProgress 1s ease-in-out forwards; }
+      @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+      @keyframes loadProgress { 0% { width: 0%; } 100% { width: 100%; } }
+
+      .train-wrapper { position: relative; max-width: 550px; width: 95%; margin: 100px auto 60px auto; }
+      
+      .steam { position: absolute; background: rgba(255, 255, 255, 0.6); border-radius: 50%; animation: floatUp 1.5s infinite ease-out; opacity: 0; z-index: 0; }
+      .steam:nth-child(1) { top: -100px; left: 15%; width: 30px; height: 30px; animation-delay: 0s; }
+      .steam:nth-child(2) { top: -120px; left: 18%; width: 45px; height: 45px; animation-delay: 0.4s; }
+      .steam:nth-child(3) { top: -140px; left: 12%; width: 60px; height: 60px; animation-delay: 0.8s; }
+      @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 0.8; } 100% { transform: translateY(-60px) scale(2.5); opacity: 0; } }
+
+      .train-body-container { display: flex; align-items: flex-end; position: relative; z-index: 2; filter: drop-shadow(0 15px 15px rgba(0,0,0,0.7)); }
+      
+      .boiler { width: 72%; background: linear-gradient(145deg, #8B0000, #4A0000); border: 6px solid #B8860B; border-right: none; border-radius: 60px 0 0 0; padding: 25px 10px 65px 10px; box-sizing: border-box; position: relative; }
+      
+      .cabin { width: 28%; height: 380px; background: linear-gradient(145deg, #8B0000, #4A0000); border: 6px solid #B8860B; border-radius: 10px 10px 0 0; position: relative; box-sizing: border-box; box-shadow: -5px 0 15px rgba(0,0,0,0.4); }
+      .cabin-roof { position: absolute; top: -15px; left: -10px; right: -10px; height: 30px; background: #222; border: 3px solid #B8860B; border-radius: 15px; }
+      .cabin-window { position: absolute; top: 35px; left: 50%; transform: translateX(-50%); width: 65%; height: 75px; background: #87CEEB; border: 4px solid #B8860B; border-radius: 10px; box-shadow: inset 0 0 15px rgba(0,0,0,0.6); background-image: linear-gradient(135deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 50%); }
+      
+      .cabin-text { position: absolute; top: 135px; left: 50%; transform: translateX(-50%); color: #f1c40f; font-weight: 900; font-size: clamp(14px, 4vw, 20px); text-align: center; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); letter-spacing: 2px; line-height: 1.5; width: 100%; }
+      
+      .chimney { position: absolute; top: -65px; left: 15%; width: 45px; height: 60px; background: linear-gradient(to right, #434343, #111); border-radius: 5px 5px 0 0; }
+      .chimney::before { content: ""; position: absolute; top: -10px; left: -10px; width: 65px; height: 15px; background: #222; border-radius: 5px; border: 2px solid #555; }
+      .headlight { position: absolute; top: 40px; left: -20px; width: 20px; height: 40px; background: #fff; border-radius: 10px 0 0 10px; border: 3px solid #f1c40f; border-right: none; box-shadow: -15px 0 25px rgba(255, 255, 0, 0.9); }
+      
+      .cowcatcher { position: absolute; bottom: 20px; left: -35px; width: 45px; height: 60px; background: repeating-linear-gradient(60deg, #222, #222 5px, #444 5px, #444 10px); clip-path: polygon(100% 0, 100% 100%, 0 100%); z-index: 4; border-right: 4px solid #B8860B; }
+      
+      .chassis { position: absolute; bottom: 20px; left: 0; width: 100%; height: 25px; background: #222; z-index: 3; border-bottom: 4px solid #555; box-shadow: 0 10px 10px rgba(0,0,0,0.5); }
+      
+      .wheels-container { position: absolute; bottom: -30px; left: 0; width: 100%; height: 90px; display: flex; align-items: flex-end; justify-content: space-around; padding: 0 5%; box-sizing: border-box; z-index: 4; }
+      .wheel { background: #333; border: 6px solid #111; border-radius: 50%; position: relative; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 0 15px rgba(0,0,0,0.8); }
+      .wheel::before { content: ""; width: 70%; height: 70%; border-radius: 50%; border: 4px dashed #7f8c8d; position: absolute; }
+      .wheel::after { content: ""; width: 15px; height: 15px; background: #B8860B; border-radius: 50%; position: absolute; }
+      .wheel.small { width: 65px; height: 65px; }
+      .wheel.large { width: 90px; height: 90px; margin-bottom: -10px; }
+      .piston { position: absolute; bottom: 45px; left: 15%; width: 70%; height: 12px; background: linear-gradient(to bottom, #bdc3c7, #7f8c8d); border: 2px solid #555; border-radius: 5px; z-index: 5; box-shadow: 0 5px 5px rgba(0,0,0,0.5); }
+      
+      .spinning-wheel { animation: wheelSpin 0.4s linear infinite; }
+      @keyframes wheelSpin { 100% { transform: rotate(360deg); } }
+      .pumping { animation: pump 0.4s linear infinite; }
+      @keyframes pump { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(25px); } }
+
+      .shake { animation: trainShake 0.4s ease-in-out; }
+      @keyframes trainShake { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-1deg); } 50% { transform: translateY(5px) rotate(1deg); } 75% { transform: translateY(-5px) rotate(-1deg); } }
+      
+      h1 { font-size: clamp(18px, 5vw, 24px); color: #4A0000; margin-top: 0; margin-bottom: 25px; padding: 5px 15px; background: linear-gradient(to bottom, #f1c40f, #B8860B); border: 3px solid #FFF8DC; border-radius: 8px; display: inline-block; box-shadow: 0 5px 10px rgba(0,0,0,0.6); line-height: 1.2; text-shadow: 1px 1px 0px rgba(255,255,255,0.4); }
+      
+      .screen-container { background: linear-gradient(180deg, #d3dce3 0%, #eceff1 50%, #cfd9df 100%); width: 100%; height: 100px; border-radius: 8px; border: inset 6px #546e7a; display: flex; align-items: center; justify-content: space-around; margin-bottom: 30px; box-shadow: inset 0 10px 20px rgba(0,0,0,0.6); padding: 0 5px; box-sizing: border-box; position: relative; transition: background 0.2s; }
+      .screen-container::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 40%; background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 100%); pointer-events: none; }
+      .screen-lose { background: linear-gradient(180deg, #1a1a1a 0%, #333 50%, #1a1a1a 100%); border-color: #000; }
+      
+      .reel { width: 31%; height: 80px; background: white; border: 2px solid #7f8c8d; border-radius: 5px; overflow: hidden; position: relative; box-shadow: inset 0 5px 10px rgba(0,0,0,0.4); }
+      .strip { position: absolute; width: 100%; top: 0; }
+      .slot-item { height: 80px; display: flex; justify-content: center; align-items: center; font-size: clamp(20px, 6vw, 32px); font-weight: 900; color: #2c3e50; transition: all 0.2s; }
+      
+      @keyframes fastSpin { 0% { transform: translateY(0); } 100% { transform: translateY(-400px); } }
+      .spinning { animation: fastSpin 0.1s linear infinite; }
+      
+      .neutral-color { color: #2c3e50; }
+      .win-color { color: #fff; text-shadow: 0 0 10px #e74c3c, 0 0 20px #c0392b, 0 0 30px #e74c3c; transform: scale(1.15); }
+      .lose-color { color: #ff3333; text-shadow: 0 0 15px rgba(255, 0, 0, 0.8); transform: scale(1.25); }
+      
+      button { padding: 10px; font-size: clamp(18px, 5vw, 24px); cursor: pointer; background: linear-gradient(180deg, #f1c40f 0%, #f39c12 100%); color: #4A0000; border: 3px solid #e67e22; border-radius: 30px; font-weight: 900; width: 85%; box-shadow: 0 6px 0 #d35400, 0 10px 15px rgba(0,0,0,0.5); transition: all 0.1s; letter-spacing: 2px; position: relative; z-index: 10; margin-bottom: 10px; }
+      button:active { transform: translateY(6px); box-shadow: 0 0 0 #d35400, 0 4px 5px rgba(0,0,0,0.5); }
+      button:disabled { background: linear-gradient(180deg, #95a5a6 0%, #7f8c8d 100%); border-color: #7f8c8d; color: #ecf0f1; cursor: not-allowed; transform: translateY(6px); box-shadow: 0 0 0 #7f8c8d; }
+    </style>
+  </head>
+  <body>
+    
+    <div id="loadingScreen">
+      <div class="loading-text">機台通電啟動中...</div>
+      <div class="loading-bar-container">
+        <div class="loading-bar"></div>
+      </div>
+    </div>
+
+    <div class="train-wrapper" id="machineBody">
+      <div class="steam"></div>
+      <div class="steam"></div>
+      <div class="steam"></div>
+      
+      <div class="cowcatcher"></div>
+
+      <div class="train-body-container">
+        <div class="boiler">
+          <div class="chimney"></div>
+          <div class="headlight"></div>
+          
+          <h1>TPASS 盲盒列車<br><span style="font-size: 12px; letter-spacing: 1px;">下一站去哪裡</span></h1>
+          
+          <div class="screen-container" id="mainScreen">
+            <div class="reel"><div class="strip" id="strip1"><div class="slot-item">出</div></div></div>
+            <div class="reel"><div class="strip" id="strip2"><div class="slot-item">發</div></div></div>
+            <div class="reel"><div class="strip" id="strip3"><div class="slot-item">囉</div></div></div>
+          </div>
+          
+          <button onclick="toggleMachine()" id="actionBtn">開始轉動</button>
+        </div>
+
+        <div class="cabin">
+          <div class="cabin-roof"></div>
+          <div class="cabin-window"></div>
+          <div class="cabin-text">TPASS<br>專線</div>
+        </div>
+      </div>
+      
+      <div class="chassis"></div>
+
+      <div class="wheels-container">
+        <div class="wheel small"></div>
+        <div class="wheel small"></div>
+        <div class="wheel large"></div>
+        <div class="piston"></div>
+      </div>
+    </div>
+
+    <script>
+      const spinSoundUrl = 'https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3';
+      const winSoundUrl = 'https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3';
+      const loseSoundUrl = 'https://assets.mixkit.co/active_storage/sfx/3148/3148-preview.mp3';
+      
+      let spinAudio, winAudio, loseAudio;
+      const frontendStationList = ["台北", "桃園", "基隆", "板橋", "松山", "南港", "樹林", "中壢", "平溪", "瑞芳"];
+
+      let machineState = 'idle'; 
+      let finalStation = '';
+      let isError = false; 
+
+      // 監聽網頁載入完成事件，延遲載入音效並關閉擋板
+      window.addEventListener('load', function() {
+        spinAudio = new Audio(spinSoundUrl); 
+        spinAudio.loop = true; 
+        winAudio = new Audio(winSoundUrl);
+        loseAudio = new Audio(loseSoundUrl);
+
+        setTimeout(() => {
+          const loader = document.getElementById('loadingScreen');
+          loader.style.opacity = '0';
+          setTimeout(() => {
+            loader.style.display = 'none';
+          }, 500);
+        }, 800);
+      });
+
+      function toggleMachine() {
+        const btn = document.getElementById('actionBtn');
+        const machineBody = document.getElementById('machineBody');
+        const mainScreen = document.getElementById('mainScreen');
+        const wheels = document.querySelectorAll('.wheel');
+        const piston = document.querySelector('.piston');
+
+        if (machineState === 'idle') {
+          machineState = 'spinning';
+          btn.innerText = '停止';
+          btn.style.background = 'linear-gradient(180deg, #e74c3c 0%, #c0392b 100%)';
+          btn.style.borderColor = '#900000';
+          btn.style.color = '#ffffff';
+          btn.style.boxShadow = '0 6px 0 #600000, 0 10px 15px rgba(0,0,0,0.5)';
+          
+          finalStation = '';
+          isError = false; 
+          machineBody.classList.remove('shake');
+          mainScreen.classList.remove('screen-lose');
+
+          wheels.forEach(w => w.classList.add('spinning-wheel'));
+          piston.classList.add('pumping');
+
+          if(spinAudio) {
+            spinAudio.currentTime = 0;
+            spinAudio.play().catch(e => console.log("等待互動"));
+          }
+
+          for (let i = 1; i <= 3; i++) {
+            const strip = document.getElementById('strip' + i);
+            strip.innerHTML = frontendStationList.map(name => `<div class="slot-item">${name}</div>`).join('');
+            strip.classList.add('spinning');
+          }
+
+          google.script.run
+            .withSuccessHandler(function(res) {
+              finalStation = res;
+              if (Math.random() < 0.15) isError = true;
+              if (machineState === 'stopping') executeBrakeSystem();
+            })
+            .withFailureHandler(function(error) {
+              finalStation = '故障';
+              isError = true;
+              if (machineState === 'stopping') executeBrakeSystem();
+            })
+            .getRandomStation();
+
+        } else if (machineState === 'spinning') {
+          machineState = 'stopping';
+          btn.disabled = true;
+          btn.innerText = '煞車中...';
+          if (finalStation !== '') executeBrakeSystem();
+        }
+      }
+
+      function executeBrakeSystem() {
+        const btn = document.getElementById('actionBtn');
+        const machineBody = document.getElementById('machineBody');
+        const mainScreen = document.getElementById('mainScreen');
+        const wheels = document.querySelectorAll('.wheel');
+        const piston = document.querySelector('.piston');
+
+        let availableWrongs = frontendStationList.filter(name => name !== finalStation);
+        let wrongStation = availableWrongs[Math.floor(Math.random() * availableWrongs.length)] || "新竹";
+
+        function stopReel(reelNum, delayTime) {
+          setTimeout(() => {
+            const strip = document.getElementById('strip' + reelNum);
+            strip.classList.remove('spinning');
+
+            let displayText = finalStation;
+            if (isError && reelNum === 3) {
+              displayText = wrongStation;
+            }
+
+            strip.innerHTML = `
+              <div class="slot-item">減速</div>
+              <div class="slot-item">...</div>
+              <div class="slot-item neutral-color" id="result-item-${reelNum}">${displayText}</div>
+            `;
+
+            strip.style.transition = 'none';
+            strip.style.transform = 'translateY(0)';
+            strip.offsetHeight;
+            strip.style.transition = 'transform 0.4s cubic-bezier(0.1, 0.7, 0.1, 1)';
+            strip.style.transform = 'translateY(-160px)';
+
+          }, delayTime);
+        }
+
+        stopReel(1, 0);
+        stopReel(2, 400);
+        stopReel(3, 900);
+
+        setTimeout(() => {
+          if(spinAudio) spinAudio.pause();
+          
+          wheels.forEach(w => w.classList.remove('spinning-wheel'));
+          piston.classList.remove('pumping');
+          
+          if (isError) {
+            if(loseAudio) {
+              loseAudio.currentTime = 0;
+              loseAudio.play().catch(e => console.log("等待互動"));
+            }
+            machineBody.classList.add('shake');
+            mainScreen.classList.add('screen-lose');
+            
+            for (let i = 1; i <= 3; i++) {
+              let item = document.getElementById('result-item-' + i);
+              if (item) {
+                item.classList.remove('neutral-color');
+                item.classList.add('lose-color');
+              }
+            }
+          } else {
+            if(winAudio) {
+              winAudio.currentTime = 0;
+              winAudio.play().catch(e => console.log("等待互動"));
+            }
+
+            for (let i = 1; i <= 3; i++) {
+              let item = document.getElementById('result-item-' + i);
+              if (item) {
+                item.classList.remove('neutral-color');
+                item.classList.add('win-color');
+              }
+            }
+          }
+
+          machineState = 'idle';
+          btn.disabled = false;
+          btn.innerText = '開始轉動';
+          btn.style.background = 'linear-gradient(180deg, #f1c40f 0%, #f39c12 100%)';
+          btn.style.borderColor = '#e67e22';
+          btn.style.color = '#4A0000';
+          btn.style.boxShadow = '0 6px 0 #d35400, 0 10px 15px rgba(0,0,0,0.5)';
+        }, 1300);
+      }
+    </script>
+  </body>
+</html>
