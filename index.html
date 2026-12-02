@@ -189,18 +189,8 @@
             strip.classList.add('spinning');
           }
 
-          google.script.run
-            .withSuccessHandler(function(res) {
-              finalStation = res;
-              if (Math.random() < 0.15) isError = true;
-              if (machineState === 'stopping') executeBrakeSystem();
-            })
-            .withFailureHandler(function(error) {
-              finalStation = '故障';
-              isError = true;
-              if (machineState === 'stopping') executeBrakeSystem();
-            })
-            .getRandomStation();
+          finalStation = frontendStationList[Math.floor(Math.random() * frontendStationList.length)];
+       if (Math.random() < 0.15) isError = true;
 
         } else if (machineState === 'spinning') {
           machineState = 'stopping';
